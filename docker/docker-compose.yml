@@ -1,4 +1,30 @@
 services:
+  playwright-mcp:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: playwright-mcp
+    restart: on-failure
+    profiles:
+      - gateway
+    working_dir: /home/picoclaw/.picoclaw/workspace
+    entrypoint: ["node", "mcp-server.js"]
+    volumes:
+      - ./data:/home/picoclaw/.picoclaw
+    shm_size: "1gb"
+    environment:
+      - MCP_PORT=3000
+      - MCP_HOST=0.0.0.0
+      - MCP_BROWSER=chromium
+      - MCP_HEADLESS=true
+      - MCP_SANDBOX=false
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(3000,'127.0.0.1',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
   litellm:
     image: ghcr.io/berriai/litellm:main-latest
     container_name: litellm
@@ -25,6 +51,8 @@ services:
       - gateway
     depends_on:
       litellm:
+        condition: service_healthy
+      playwright-mcp:
         condition: service_healthy
     environment:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}

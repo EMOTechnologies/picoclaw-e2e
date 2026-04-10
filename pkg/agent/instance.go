@@ -1,12 +1,14 @@
 package agent
 
 import (
+	"context"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/sipeed/picoclaw/pkg/config"
+	"github.com/sipeed/picoclaw/pkg/logger"
 	"github.com/sipeed/picoclaw/pkg/providers"
 	"github.com/sipeed/picoclaw/pkg/routing"
 	"github.com/sipeed/picoclaw/pkg/session"
@@ -60,6 +62,16 @@ func NewAgentInstance(
 
 	toolsRegistry.Register(tools.NewEditFileTool(workspace, restrict))
 	toolsRegistry.Register(tools.NewAppendFileTool(workspace, restrict))
+
+	// Register MCP proxy tools from configured servers.
+	if cfg != nil && len(cfg.MCP.Servers) > 0 {
+		mcpTools := tools.LoadMCPTools(context.Background(), cfg.MCP)
+		for _, t := range mcpTools {
+			toolsRegistry.Register(t)
+		}
+		logger.InfoCF("agent", "MCP tools registered",
+			map[string]any{"count": len(mcpTools)})
+	}
 
 	sessionsDir := filepath.Join(workspace, "sessions")
 	sessionsManager := session.NewSessionManager(sessionsDir)

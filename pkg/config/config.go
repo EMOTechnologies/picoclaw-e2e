@@ -58,6 +58,20 @@ type Config struct {
 	Tools     ToolsConfig     `json:"tools"`
 	Heartbeat HeartbeatConfig `json:"heartbeat"`
 	Devices   DevicesConfig   `json:"devices"`
+	MCP       MCPConfig       `json:"mcp,omitempty"`
+}
+
+// MCPConfig holds configuration for Model Context Protocol servers.
+type MCPConfig struct {
+	Servers map[string]MCPServerConfig `json:"servers,omitempty"`
+}
+
+// MCPServerConfig defines a single MCP server connection.
+type MCPServerConfig struct {
+	// Type is the transport type. Currently only "url" (Streamable HTTP) is supported.
+	Type string `json:"type,omitempty"`
+	// URL is the endpoint for the MCP server (e.g. "http://playwright-mcp:3000/mcp").
+	URL string `json:"url,omitempty"`
 }
 
 // MarshalJSON implements custom JSON marshaling for Config
