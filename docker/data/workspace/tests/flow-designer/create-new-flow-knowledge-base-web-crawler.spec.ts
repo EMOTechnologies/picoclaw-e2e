@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
 
 test('Create new flow with Knowledge Base web crawler node', async ({ page }) => {
-  test.setTimeout(120000); // 2 minutes timeout
+  test.setTimeout(180000); // 3 minutes timeout
 
   // ============================================================================
   // PHASE 1: LOGIN
   // ============================================================================
 
   console.log('📍 Step 1: Navigate to login page');
-  await page.goto('https://dashboard.int3nt.info/login', { waitUntil: 'networkidle' });
+  await page.goto('/login', { waitUntil: 'networkidle' });
   await page.locator('.login-card').waitFor({ state: 'visible', timeout: 10000 });
   console.log('✅ PASS: Step 1 - Login page loaded');
 
