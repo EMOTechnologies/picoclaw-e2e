@@ -14,8 +14,6 @@ const imageName = config.get("imageName") ?? "picoclaw-e2e-testing";
 
 const awsRegion = config.get("awsRegion") ?? "ap-southeast-1";
 
-const LITELLM_MODEL = "bedrock/global.anthropic.claude-haiku-4-5-20251001-v1:0";
-
 // ── Artifact Registry (local — we have full IAM here) ────────────────────────
 
 // Docker repo for the picoclaw image — CI pipeline pushes here.
@@ -26,24 +24,7 @@ const picoRepo = gcp.artifactregistry.Repository.get("picoclaw-repo", "picoclaw-
     format: "DOCKER",
 });
 
-// Remote repo proxying ghcr.io — Cloud Run Jobs rejects non-AR/GCR/DockerHub images.
-const ghcrRemoteRepo = gcp.artifactregistry.Repository.get("ghcr-remote", "ghcr-remote", {
-    repositoryId: "ghcr-remote",
-    location: region,
-    project: enterpriseAutomationProjectId,
-    format: "DOCKER",
-    mode: "REMOTE_REPOSITORY",
-    remoteRepositoryConfig: {
-        dockerRepository: {
-            customRepository: {
-                uri: "https://ghcr.io",
-            },
-        },
-    },
-});
-
 const PICOCLAW_IMAGE = pulumi.interpolate`${region}-docker.pkg.dev/enterprise-automation-352103/container-repo/${imageName}:${imageTag}`;
-const LITELLM_IMAGE = pulumi.interpolate`${region}-docker.pkg.dev/enterprise-automation-352103/${ghcrRemoteRepo.repositoryId}/berriai/litellm:main-latest`;
 
 // ── Service Account ───────────────────────────────────────────────────────────
 
@@ -80,7 +61,7 @@ new gcp.projects.IAMMember("sa-secret-accessor", {
 
 // config.json — mounted as a file at /home/picoclaw/.picoclaw/config.json
 // Populate after pulumi up:
-//   sed 's|http://litellm:4000|http://localhost:4000|g' docker/data/config.json | \
+//   cat docker/data/config.json | \
 //     gcloud secrets versions add picoclaw-config --project=PROJECT --data-file=-
 const configSecret = gcp.secretmanager.Secret.get(
     "picoclaw-config",
@@ -218,9 +199,8 @@ new gcp.storage.BucketIAMMember("sa-bucket-writer", {
 
 // ── Cloud Run Job ─────────────────────────────────────────────────────────────
 //
-// Two containers per task:
-//   1. litellm  — LiteLLM proxy in front of AWS Bedrock (port 4000 on localhost)
-//   2. picoclaw — runs entrypoint-job.sh; waits for LiteLLM before starting
+// Container per task:
+//   1. picoclaw — runs entrypoint-job.sh
 //
 // Control the job via JOB_TYPE env var at execution time:
 //   run-all  (default) — run all Playwright tests in dependency order
@@ -259,23 +239,7 @@ const e2eJob = new gcp.cloudrunv2.Job("picoclaw-e2e-job", {
                 },
             ],
             containers: [
-                // ── Sidecar: LiteLLM ──────────────────────────────────────
-                {
-                    name: "litellm",
-                    image: LITELLM_IMAGE,
-                    args: ["--model", LITELLM_MODEL, "--port", "4000"],
-                    resources: {
-                        limits: {
-                            memory: "2Gi",
-                            cpu: "1000m",
-                        },
-                    },
-                    envs: [
-                        awsRegionNameRef,
-                        awsAccessKeyRef,
-                        awsSecretKeyRef,
-                    ],
-                },
+
                 // ── Main container: picoclaw ──────────────────────────────
                 {
                     name: "picoclaw",
@@ -311,7 +275,6 @@ const e2eJob = new gcp.cloudrunv2.Job("picoclaw-e2e-job", {
                         // used when JOB_TYPE=prompt
                         { name: "JOB_PROMPT", value: "" },
                         { name: "RESULTS_BUCKET", value: bucket.name },
-                        { name: "LITELLM_BASE_URL", value: "http://0.0.0.0:4000" },
                         awsRegionNameRef,
                         awsAccessKeyRef,
                         awsSecretKeyRef,

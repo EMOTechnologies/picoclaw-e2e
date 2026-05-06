@@ -35,22 +35,6 @@ echo "=== Workspace contents ==="
 find "$WORKSPACE" -type d -name node_modules -prune -o -type f -print | sort
 echo "=========================="
 
-# Wait for LiteLLM sidecar to be ready (Cloud Run sidecars have no startup ordering)
-if [ -n "$LITELLM_BASE_URL" ]; then
-  echo "Waiting for LiteLLM at $LITELLM_BASE_URL ..."
-  for i in $(seq 1 30); do
-    if curl -sf "$LITELLM_BASE_URL/health/liveliness" > /dev/null 2>&1; then
-      echo "LiteLLM is ready."
-      break
-    fi
-    if [ "$i" -eq 30 ]; then
-      echo "ERROR: LiteLLM did not become ready in time."
-      exit 1
-    fi
-    sleep 2
-  done
-fi
-
 # Wait for the target server to be ready
 if [ -n "$BASE_URL" ]; then
   echo "Waiting for server at $BASE_URL ..."

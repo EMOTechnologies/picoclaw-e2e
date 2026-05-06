@@ -1,23 +1,4 @@
 services:
-  litellm:
-    image: ghcr.io/berriai/litellm:main-latest
-    container_name: litellm
-    restart: on-failure
-    dns:
-      - 8.8.8.8
-      - 1.1.1.1
-    environment:
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-      - AWS_REGION_NAME=${AWS_REGION_NAME:-ap-southeast-1}
-    command: ["--model", "bedrock/global.anthropic.claude-sonnet-4-6", "--port", "4000"]
-    healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4000/health/liveliness')"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
-
   picoclaw-gateway:
     build:
       context: ..
@@ -26,9 +7,7 @@ services:
     restart: on-failure
     profiles:
       - gateway
-    depends_on:
-      litellm:
-        condition: service_healthy
+
     environment:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
