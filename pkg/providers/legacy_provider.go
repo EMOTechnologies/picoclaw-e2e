@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/sipeed/picoclaw/pkg/config"
+	"github.com/sipeed/picoclaw/pkg/logger"
 )
 
 // CreateProvider creates a provider based on the configuration.
@@ -28,6 +29,14 @@ func CreateProvider(cfg *config.Config) (LLMProvider, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf("model %q not found in model_list: %w", model, err)
 	}
+	logger.DebugF("create provider", map[string]any{
+		"requested_model_name": model,
+		"selected_model_name":  modelCfg.ModelName,
+		"provider":             modelCfg.Provider,
+		"model":                modelCfg.Model,
+		"api_base":             modelCfg.APIBase,
+		"has_api_key":          modelCfg.APIKey() != "",
+	})
 
 	// Inject global workspace if not set in model config
 	if modelCfg.Workspace == "" {

@@ -470,6 +470,17 @@ func (p *Provider) Chat(
 	if p.userAgent != "" {
 		req.Header.Set("User-Agent", p.userAgent)
 	}
+	logger.DebugF("llm http request auth", map[string]any{
+		"api_base":       p.apiBase,
+		"provider":       p.providerName,
+		"has_api_key":    p.apiKey != "",
+		"has_auth_header": func() bool {
+			if p.customHeaders == nil {
+				return false
+			}
+			return strings.TrimSpace(p.customHeaders["Authorization"]) != ""
+		}(),
+	})
 	if p.apiKey != "" {
 		req.Header.Set("Authorization", "Bearer "+p.apiKey)
 	}
@@ -542,6 +553,17 @@ func (p *Provider) ChatStreamEvents(
 	if p.userAgent != "" {
 		req.Header.Set("User-Agent", p.userAgent)
 	}
+	logger.DebugF("llm http request auth", map[string]any{
+		"api_base":       p.apiBase,
+		"provider":       p.providerName,
+		"has_api_key":    p.apiKey != "",
+		"has_auth_header": func() bool {
+			if p.customHeaders == nil {
+				return false
+			}
+			return strings.TrimSpace(p.customHeaders["Authorization"]) != ""
+		}(),
+	})
 	if p.apiKey != "" {
 		req.Header.Set("Authorization", "Bearer "+p.apiKey)
 	}

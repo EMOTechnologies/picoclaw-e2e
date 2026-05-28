@@ -11,12 +11,50 @@ services:
     depends_on:
       litellm:
         condition: service_healthy
-    environment:
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-      - AWS_REGION_NAME=${AWS_REGION_NAME:-ap-southeast-1}
+    environment: []
     volumes:
       - ./data:/root/.picoclaw
+
+  # ─────────────────────────────────────────────
+  # PicoClaw Agent (Terminal, one-shot query) - Full MCP Support
+  #   docker compose -f docker/docker-compose.yml run --rm picoclaw-agent -m "hi"
+  # ─────────────────────────────────────────────
+  picoclaw-agent:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.full
+    container_name: picoclaw-agent-full
+    user: "0:0"
+    profiles:
+      - agent
+    volumes:
+      - ../config/config.json:/root/.picoclaw/config.json:ro
+      - picoclaw-workspace:/root/.picoclaw/workspace
+      - picoclaw-npm-cache:/root/.npm
+    entrypoint: ["picoclaw", "agent"]
+    stdin_open: true
+    tty: true
+
+  # ─────────────────────────────────────────────
+  # PicoClaw Gateway (Terminal, long-running) - Full MCP Support
+  #   docker compose -f docker/docker-compose.yml --profile gateway-full up -d
+  # ─────────────────────────────────────────────
+  picoclaw-gateway-full:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.full
+    container_name: picoclaw-gateway-full
+    user: "0:0"
+    restart: unless-stopped
+    profiles:
+      - gateway-full
+    ports:
+      - "18790:18790"
+    volumes:
+      - ../config/config.json:/root/.picoclaw/config.json:ro
+      - picoclaw-workspace:/root/.picoclaw/workspace
+      - picoclaw-npm-cache:/root/.npm
+    command: ["gateway"]
 
   # ─────────────────────────────────────────────
   # PicoClaw Launcher (Web Console + Gateway)
@@ -41,3 +79,7 @@ services:
       - "18790:18790"
     volumes:
       - ./data:/root/.picoclaw
+
+volumes:
+  picoclaw-workspace:
+  picoclaw-npm-cache:
